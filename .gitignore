@@ -1,19 +1,24 @@
+# Environment files
+server-production-env.txt
+.env
+.env.local
+.env.production
+.env.development.local
+.env.test.local
+.env.production.local
+
 # Dependencies
 node_modules/
+*/node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Production builds
+# Build outputs
 dist/
 build/
-
-# Environment variables
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+*/dist/
+*/build/
 
 # IDE files
 .vscode/
@@ -26,7 +31,7 @@ build/
 Thumbs.db
 
 # Logs
-logs
+logs/
 *.log
 
 # Runtime data
