@@ -1,0 +1,120 @@
+name: Deploy to Server
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Deploy to server
+      uses: appleboy/ssh-action@v1.0.3
+      env:
+        DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+        JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+        JWT_EMAIL_SECRET: ${{ secrets.JWT_EMAIL_SECRET }}
+        JWT_RESET_PASSWORD_SECRET: ${{ secrets.JWT_RESET_PASSWORD_SECRET }}
+        JWT_MFA_SECRET: ${{ secrets.JWT_MFA_SECRET }}
+        CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+        CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+        CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+        FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
+        SMTP_USER: ${{ secrets.SMTP_USER }}
+        SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        ZEPTOMAIL_TOKEN: ${{ secrets.ZEPTOMAIL_TOKEN }}
+      with:
+        host: ${{ secrets.SERVER_HOST }}
+        username: ${{ secrets.SERVER_USER }}
+        password: ${{ secrets.SERVER_PASSWORD }}
+        envs: DATABASE_URL,JWT_ACCESS_SECRET,JWT_REFRESH_SECRET,JWT_EMAIL_SECRET,JWT_RESET_PASSWORD_SECRET,JWT_MFA_SECRET,CLOUDINARY_CLOUD_NAME,CLOUDINARY_API_KEY,CLOUDINARY_API_SECRET,FRONTEND_URL,SMTP_USER,SMTP_PASSWORD
+        script: |
+          # Set project directory
+          PROJECT_DIR="/root/VardMD-Backend"
+          
+          # Check if directory exists, if not create it
+          if [ ! -d "$PROJECT_DIR" ]; then
+            echo "Creating project directory..."
+            mkdir -p "$PROJECT_DIR"
+            cd "$PROJECT_DIR"
+            git init
+            git remote add origin https://github.com/${{ github.repository }}.git
+          else
+            cd "$PROJECT_DIR"
+          fi
+          
+          # Ensure remote is set correctly
+          git remote set-url origin https://${{ github.token }}@github.com/${{ github.repository }}.git || \
+          git remote add origin https://${{ github.token }}@github.com/${{ github.repository }}.git
+          
+          # Show current git status before pull
+          echo "=== Git status before pull ==="
+          git status
+          git branch -a
+          
+          # Fetch and reset to latest main
+          echo "=== Fetching latest code from main ==="
+          git fetch origin main
+          
+          echo "=== Current commit before reset ==="
+          git rev-parse HEAD
+          
+          echo "=== Resetting to origin/main ==="
+          git reset --hard origin/main
+          
+          echo "=== Current commit after reset ==="
+          git rev-parse HEAD
+          git log -1 --oneline
+          
+          # Create .env file from GitHub secrets
+          echo "Creating production .env file..."
+          cat > .env << EOF
+          # Environment
+          NODE_ENV=production
+          PORT=5001
+          API_VERSION=v1
+          
+          # PostgreSQL Database
+          DATABASE_URL=${DATABASE_URL}
+          
+          # JWT Secrets
+          JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
+          JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+          JWT_EMAIL_SECRET=${JWT_EMAIL_SECRET}
+          JWT_RESET_PASSWORD_SECRET=${JWT_RESET_PASSWORD_SECRET}
+          JWT_MFA_SECRET=${JWT_MFA_SECRET}
+          JWT_ACCESS_EXPIRES_IN=15m
+          JWT_REFRESH_EXPIRES_IN=7d
+          JWT_EMAIL_EXPIRES_IN=10m
+          JWT_RESET_PASSWORD_EXPIRES_IN=15m
+          JWT_MFA_EXPIRES_IN=10m
+          
+          # Cloudinary Configuration
+          CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+          CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+          CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
+          
+          # Frontend URL (CORS)
+          FRONTEND_URL=${FRONTEND_URL}
+          
+          # Email Configuration (Gmail SMTP)
+          SMTP_USER=${SMTP_USER}
+          SMTP_PASSWORD=${SMTP_PASSWORD}
+
+          # ZeptoMail Configuration
+          ZEPTOMAIL_TOKEN=${ZEPTOMAIL_TOKEN}
+          # Rate Limiting
+          RATE_LIMIT_WINDOW_MS=900000
+          RATE_LIMIT_MAX_REQUESTS=100
+          EOF
+          
+          # Make deploy script executable and run it
+          chmod +x deploy.sh
+          ./deploy.sh

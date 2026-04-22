@@ -1,0 +1,94 @@
+name: Deploy to Server (Alternative)
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Deploy to server
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.SERVER_HOST }}
+        username: ${{ secrets.SERVER_USER }}
+        password: ${{ secrets.SERVER_PASSWORD }}
+        script: |
+          # Set project directory
+          PROJECT_DIR="/root/VardMD-Backend"
+          
+          # Install Docker if not present
+          if ! command -v docker &> /dev/null; then
+            echo "Installing Docker..."
+            curl -fsSL https://get.docker.com -o get-docker.sh
+            sh get-docker.sh
+            systemctl start docker
+            systemctl enable docker
+          fi
+          
+          # Install Docker Compose if not present
+          if ! command -v docker-compose &> /dev/null; then
+            echo "Installing Docker Compose..."
+            curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+            chmod +x /usr/local/bin/docker-compose
+          fi
+          
+          # Create project directory if it doesn't exist
+          if [ ! -d "$PROJECT_DIR" ]; then
+            echo "Creating project directory..."
+            mkdir -p "$PROJECT_DIR"
+            cd "$PROJECT_DIR"
+            
+            # Clone the repository using Personal Access Token
+            echo "Cloning repository..."
+            git clone https://${{ secrets.PERSONAL_ACCESS_TOKEN }}@github.com/${{ github.repository }}.git .
+          else
+            cd "$PROJECT_DIR"
+            echo "Pulling latest changes..."
+            git pull https://${{ secrets.PERSONAL_ACCESS_TOKEN }}@github.com/${{ github.repository }}.git main
+          fi
+          
+          # Create production .env file with secrets
+          echo "Creating production .env file..."
+          cat > .env << EOF
+          # Environment
+          NODE_ENV=production
+          PORT=5001
+          API_VERSION=v1
+          
+          # PostgreSQL Database (Local Docker)
+          DATABASE_URL=postgresql://hashmat:secret123@db:5432/vardmd
+          
+          # JWT Secrets
+          JWT_ACCESS_SECRET=${{ secrets.JWT_ACCESS_SECRET }}
+          JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}
+          JWT_EMAIL_SECRET=${{ secrets.JWT_EMAIL_SECRET }}
+          JWT_RESET_PASSWORD_SECRET=${{ secrets.JWT_RESET_PASSWORD_SECRET }}
+          JWT_MFA_SECRET=${{ secrets.JWT_MFA_SECRET }}
+          JWT_ACCESS_EXPIRES_IN=15m
+          JWT_REFRESH_EXPIRES_IN=7d
+          JWT_EMAIL_EXPIRES_IN=10m
+          JWT_RESET_PASSWORD_EXPIRES_IN=15m
+          JWT_MFA_EXPIRES_IN=10m
+          
+          # Cloudinary Configuration
+          CLOUDINARY_CLOUD_NAME=${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+          
+          # Frontend URL (CORS)
+          FRONTEND_URL=${{ secrets.FRONTEND_URL }}
+          
+          # Rate Limiting
+          RATE_LIMIT_WINDOW_MS=900000
+          RATE_LIMIT_MAX_REQUESTS=100
+          EOF
+          
+          # Make deploy script executable and run it
+          chmod +x deploy.sh
+          ./deploy.sh

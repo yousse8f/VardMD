@@ -1,0 +1,961 @@
+{
+	"info": {
+		"_postman_id": "vardmd-backend-apis",
+		"name": "VardMD Backend APIs - Week 1",
+		"description": "Complete API collection for VardMD Telemedicine Platform backend.\n\n**Server:** http://localhost:5001\n**Database:** DigitalOcean PostgreSQL (Production)\n\n**Instructions:**\n1. Import this collection into Postman\n2. Import the environment file (VardMD_Environment.postman_environment.json)\n3. Run requests in order (Health Check → Auth → Patient → Contact)\n4. Tokens are auto-saved after login\n\n**Week 1 APIs:**\n- Health Check (1 endpoint)\n- Authentication (5 endpoints)\n- Patient Profile (4 endpoints)\n- Contact Form (5 endpoints)\n\n**Total:** 15 API endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Health Check",
+			"item": [
+				{
+					"name": "Health Check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has success=true\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"});",
+									"",
+									"pm.test(\"Server is running\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include(\"running\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/health",
+							"host": ["{{baseUrl}}"],
+							"path": ["health"]
+						},
+						"description": "Check server health status. No authentication required."
+					},
+					"response": []
+				}
+			],
+			"description": "Server health check endpoint"
+		},
+		{
+			"name": "2. Authentication",
+			"item": [
+				{
+					"name": "Signup (Patient)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    ",
+									"    pm.test(\"Response has access token\", function () {",
+									"        pm.expect(jsonData.data.accessToken).to.exist;",
+									"    });",
+									"    ",
+									"    pm.test(\"Response has refresh token\", function () {",
+									"        pm.expect(jsonData.data.refreshToken).to.exist;",
+									"    });",
+									"    ",
+									"    // Auto-save tokens",
+									"    pm.environment.set(\"accessToken\", jsonData.data.accessToken);",
+									"    pm.environment.set(\"refreshToken\", jsonData.data.refreshToken);",
+									"    pm.environment.set(\"userId\", jsonData.data.user.id);",
+									"    ",
+									"    console.log(\"✅ Tokens saved to environment\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"Password123!\",\n  \"confirmPassword\": \"Password123!\",\n  \"phone\": \"+2348012345678\",\n  \"role\": \"PATIENT\",\n  \"dateOfBirth\": \"1990-01-15\",\n  \"sex\": \"MALE\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/signup",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "signup"]
+						},
+						"description": "Register a new patient user. Creates User + Member + Patient records with auto-generated MRN."
+					},
+					"response": []
+				},
+				{
+					"name": "Signup (Provider)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    ",
+									"    pm.test(\"User role is PROVIDER\", function () {",
+									"        pm.expect(jsonData.data.user.role).to.eql(\"PROVIDER\");",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Dr. Sarah\",\n  \"lastName\": \"Smith\",\n  \"email\": \"dr.sarah@hospital.com\",\n  \"password\": \"DoctorPass123!\",\n  \"confirmPassword\": \"DoctorPass123!\",\n  \"phone\": \"+2348098765432\",\n  \"role\": \"PROVIDER\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/signup",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "signup"]
+						},
+						"description": "Register a healthcare provider. Creates only User record (no Member/Patient)."
+					},
+					"response": []
+				},
+				{
+					"name": "Signup (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    ",
+									"    pm.test(\"User role is SUPER_ADMIN\", function () {",
+									"        pm.expect(jsonData.data.user.role).to.eql(\"SUPER_ADMIN\");",
+									"    });",
+									"    ",
+									"    // Save admin tokens",
+									"    pm.environment.set(\"adminAccessToken\", jsonData.data.accessToken);",
+									"    pm.environment.set(\"adminRefreshToken\", jsonData.data.refreshToken);",
+									"    ",
+									"    console.log(\"✅ Admin tokens saved\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Admin\",\n  \"lastName\": \"User\",\n  \"email\": \"admin@vardmd.com\",\n  \"password\": \"AdminPass123!\",\n  \"confirmPassword\": \"AdminPass123!\",\n  \"role\": \"SUPER_ADMIN\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/signup",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "signup"]
+						},
+						"description": "Register a super admin user. Needed for testing admin-only endpoints."
+					},
+					"response": []
+				},
+				{
+					"name": "Signin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Response has access token\", function () {",
+									"    pm.expect(jsonData.data.accessToken).to.exist;",
+									"});",
+									"",
+									"pm.test(\"Response has refresh token\", function () {",
+									"    pm.expect(jsonData.data.refreshToken).to.exist;",
+									"});",
+									"",
+									"// Auto-save tokens",
+									"pm.environment.set(\"accessToken\", jsonData.data.accessToken);",
+									"pm.environment.set(\"refreshToken\", jsonData.data.refreshToken);",
+									"pm.environment.set(\"userId\", jsonData.data.user.id);",
+									"",
+									"console.log(\"✅ Login successful - Tokens saved\");"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"emailOrPhone\": \"john.doe@example.com\",\n  \"password\": \"Password123!\",\n  \"rememberMe\": true\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/signin",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "signin"]
+						},
+						"description": "Login with email/phone and password. Returns JWT tokens."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Current User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has user data\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.have.property('id');",
+									"    pm.expect(jsonData.data).to.have.property('email');",
+									"    pm.expect(jsonData.data).to.have.property('role');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "me"]
+						},
+						"description": "Get current authenticated user profile. Requires access token."
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"var jsonData = pm.response.json();",
+									"",
+									"pm.test(\"Response has new access token\", function () {",
+									"    pm.expect(jsonData.data.accessToken).to.exist;",
+									"});",
+									"",
+									"// Update access token",
+									"pm.environment.set(\"accessToken\", jsonData.data.accessToken);",
+									"",
+									"console.log(\"✅ Access token refreshed\");"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/refresh-token",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "refresh-token"]
+						},
+						"description": "Get a new access token using refresh token."
+					},
+					"response": []
+				},
+				{
+					"name": "Logout",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Logout successful\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/logout",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "logout"]
+						},
+						"description": "Logout and invalidate refresh token. Requires access token."
+					},
+					"response": []
+				}
+			],
+			"description": "Authentication endpoints: signup, signin, logout, refresh token, get current user"
+		},
+		{
+			"name": "3. Patient Profile",
+			"item": [
+				{
+					"name": "Create Patient Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    ",
+									"    pm.test(\"Profile has MRN\", function () {",
+									"        pm.expect(jsonData.data.mrn).to.exist;",
+									"        pm.expect(jsonData.data.mrn).to.match(/^MRN-/);",
+									"    });",
+									"    ",
+									"    pm.test(\"Profile has patient data\", function () {",
+									"        pm.expect(jsonData.data).to.have.property('firstName');",
+									"        pm.expect(jsonData.data).to.have.property('lastName');",
+									"    });",
+									"    ",
+									"    // Save MRN for later use",
+									"    pm.environment.set(\"patientMRN\", jsonData.data.mrn);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"dateOfBirth\": \"1990-01-15\",\n  \"sex\": \"MALE\",\n  \"idType\": \"NATIONAL_ID\",\n  \"idNumber\": \"12345678901\",\n  \"address\": \"123 Main Street, Victoria Island\",\n  \"city\": \"Lagos\",\n  \"state\": \"Lagos\",\n  \"country\": \"Nigeria\",\n  \"emergencyContact\": {\n    \"name\": \"Jane Doe\",\n    \"relationship\": \"Wife\",\n    \"phone\": \"+2348098765432\"\n  },\n  \"allergies\": \"Penicillin, Peanuts\",\n  \"bloodGroup\": \"O+\",\n  \"chronicConditions\": \"Asthma\",\n  \"currentMedications\": \"Ventolin Inhaler\",\n  \"insuranceInfo\": {\n    \"provider\": \"Hygeia HMO\",\n    \"policyNumber\": \"HYG-2024-12345\",\n    \"groupNumber\": \"GRP-001\",\n    \"membershipType\": \"Family\",\n    \"startDate\": \"2024-01-01\",\n    \"endDate\": \"2024-12-31\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/patients/profile",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "patients", "profile"]
+						},
+						"description": "Create patient profile with medical history, emergency contact, and insurance info. Auto-generates MRN."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Patient Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Profile exists\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.exist;",
+									"    pm.expect(jsonData.data.mrn).to.exist;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/patients/profile",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "patients", "profile"]
+						},
+						"description": "Get current patient's profile. Requires PATIENT or MEMBER role."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Patient Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Profile updated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.allergies).to.include(\"Shellfish\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"allergies\": \"Penicillin, Peanuts, Shellfish\",\n  \"chronicConditions\": \"Asthma, Hypertension\",\n  \"currentMedications\": \"Ventolin Inhaler, Amlodipine 5mg\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/patients/profile",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "patients", "profile"]
+						},
+						"description": "Update patient profile. Partial updates supported."
+					},
+					"response": []
+				},
+				{
+					"name": "Upload Profile Picture",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Cloudinary URL returned\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.profilePicture).to.exist;",
+									"    pm.expect(jsonData.data.profilePicture).to.include(\"cloudinary\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{accessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "profilePicture",
+									"type": "file",
+									"src": [],
+									"description": "Select an image file (JPG, PNG, etc.)"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/patients/profile-picture",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "patients", "profile-picture"]
+						},
+						"description": "Upload profile picture to Cloudinary. Max size: 5MB. Requires Cloudinary credentials in .env file."
+					},
+					"response": []
+				}
+			],
+			"description": "Patient profile management: create, read, update, upload picture"
+		},
+		{
+			"name": "4. Contact Form",
+			"item": [
+				{
+					"name": "Submit Contact Form (Public)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 201\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    ",
+									"    pm.test(\"Contact form created\", function () {",
+									"        pm.expect(jsonData.data.id).to.exist;",
+									"    });",
+									"    ",
+									"    // Save contact ID for later tests",
+									"    pm.environment.set(\"contactFormId\", jsonData.data.id);",
+									"    ",
+									"    console.log(\"✅ Contact form ID saved: \" + jsonData.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Dr. Oluwaseun Adeyemi\",\n  \"email\": \"oluwaseun.adeyemi@hospital.ng\",\n  \"organization\": \"Lagos General Hospital\",\n  \"role\": \"Chief Medical Officer\",\n  \"subject\": \"Inquiry about Enterprise Plan Features\",\n  \"message\": \"We are interested in implementing VardMD across our 5 hospital locations in Lagos. Could you provide more information about the enterprise plan, including pricing, features, and implementation timeline?\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/contact",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "contact"]
+						},
+						"description": "Submit a contact form inquiry. No authentication required. Public endpoint."
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Contact Forms (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has data array\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.be.an('array');",
+									"});",
+									"",
+									"pm.test(\"Response has metadata\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.meta).to.exist;",
+									"    pm.expect(jsonData.meta).to.have.property('total');",
+									"    pm.expect(jsonData.meta).to.have.property('page');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/contact?status=NEW&page=1&limit=20",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "contact"],
+							"query": [
+								{
+									"key": "status",
+									"value": "NEW",
+									"description": "Filter by status: NEW, IN_PROGRESS, RESOLVED, CLOSED"
+								},
+								{
+									"key": "page",
+									"value": "1",
+									"description": "Page number"
+								},
+								{
+									"key": "limit",
+									"value": "20",
+									"description": "Items per page"
+								},
+								{
+									"key": "priority",
+									"value": "HIGH",
+									"description": "Filter by priority: LOW, MEDIUM, HIGH, URGENT",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Get all contact forms with filtering and pagination. Requires SUPER_ADMIN or TENANT_ADMIN role."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Contact Form by ID (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Contact form details exist\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data).to.exist;",
+									"    pm.expect(jsonData.data).to.have.property('id');",
+									"    pm.expect(jsonData.data).to.have.property('email');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/contact/{{contactFormId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "contact", "{{contactFormId}}"]
+						},
+						"description": "Get a single contact form by ID. Requires SUPER_ADMIN or TENANT_ADMIN role."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Contact Form (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Contact form updated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.data.status).to.eql(\"RESOLVED\");",
+									"    pm.expect(jsonData.data.priority).to.eql(\"HIGH\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminAccessToken}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"RESOLVED\",\n  \"priority\": \"HIGH\",\n  \"response\": \"Thank you for your inquiry about our enterprise plan. I have scheduled a demo call for next Tuesday at 10 AM WAT. Our enterprise solution includes unlimited users, custom branding, dedicated support, and much more. Looking forward to discussing your requirements in detail.\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/contact/{{contactFormId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "contact", "{{contactFormId}}"]
+						},
+						"description": "Update contact form status, priority, and response. Requires SUPER_ADMIN or TENANT_ADMIN role."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Contact Form (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Contact form deleted\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(true);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/contact/{{contactFormId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "contact", "{{contactFormId}}"]
+						},
+						"description": "Delete a contact form. Requires SUPER_ADMIN or TENANT_ADMIN role."
+					},
+					"response": []
+				}
+			],
+			"description": "Contact form management: submit (public), get all, get by ID, update, delete (admin only)"
+		},
+		{
+			"name": "5. Error Testing",
+			"item": [
+				{
+					"name": "Invalid Email (Should Fail)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Validation error returned\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.success).to.eql(false);",
+									"    pm.expect(jsonData.message).to.include(\"Validation\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"invalid-email\",\n  \"password\": \"Pass123!\",\n  \"confirmPassword\": \"Pass123!\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/signup",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "signup"]
+						},
+						"description": "Test email validation. Should return 400 error."
+					},
+					"response": []
+				},
+				{
+					"name": "Wrong Password (Should Fail)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test(\"Invalid credentials error\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include(\"Invalid credentials\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"emailOrPhone\": \"john.doe@example.com\",\n  \"password\": \"WrongPassword123!\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth/signin",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "auth", "signin"]
+						},
+						"description": "Test wrong password. Should return 401 error."
+					},
+					"response": []
+				},
+				{
+					"name": "Unauthorized Access (Should Fail)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test(\"Authentication required error\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include(\"Authentication required\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/patients/profile",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "patients", "profile"]
+						},
+						"description": "Test accessing protected endpoint without token. Should return 401 error."
+					},
+					"response": []
+				}
+			],
+			"description": "Error testing: validation, authentication, authorization failures"
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:5001",
+			"type": "string"
+		}
+	]
+}

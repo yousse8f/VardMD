@@ -1,0 +1,10 @@
+services:
+  api:
+    build: .
+    container_name: vardmd-api
+    restart: always
+    ports:
+      - "5001:5001"
+    env_file:
+      - .env
+    command: sh -c "npx prisma migrate deploy && (npx prisma db seed || echo 'Seed skipped') && npx ts-node --transpile-only src/server.ts"
